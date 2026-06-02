@@ -4,6 +4,10 @@ export const config = {
   paymentLatencyMsMin: parseInt(process.env.PAYMENT_LATENCY_MS_MIN ?? '120', 10),
   paymentLatencyMsMax: parseInt(process.env.PAYMENT_LATENCY_MS_MAX ?? '450', 10),
   slowQueryThresholdMs: parseInt(process.env.SLOW_QUERY_THRESHOLD_MS ?? '50', 10),
+  elasticsearch: {
+    url: process.env.ELASTICSEARCH_URL,
+    logIndexPrefix: process.env.ELASTICSEARCH_LOG_INDEX_PREFIX ?? 'shop-logs',
+  },
   mysql: {
     host: process.env.MYSQL_HOST ?? 'localhost',
     port: parseInt(process.env.MYSQL_PORT ?? '3306', 10),

@@ -430,6 +430,240 @@
       ],
       "title": "Related Products DB p95 Latency",
       "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "elasticsearch",
+        "uid": "elasticsearch"
+      },
+      "description": "Latest backend log documents from shop-logs-*; proves structured logs are flowing into Elasticsearch.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 22
+      },
+      "id": 8,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "@timestamp"
+          }
+        ]
+      },
+      "targets": [
+        {
+          "bucketAggs": [],
+          "datasource": {
+            "type": "elasticsearch",
+            "uid": "elasticsearch"
+          },
+          "metrics": [
+            {
+              "id": "1",
+              "settings": {
+                "size": 50
+              },
+              "type": "raw_data"
+            }
+          ],
+          "query": "*",
+          "refId": "A",
+          "timeField": "@timestamp"
+        }
+      ],
+      "title": "Recent Backend Log Events",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "_id": true,
+              "_index": true,
+              "_type": true,
+              "amount_cents": true,
+              "attempt": true,
+              "cart_id": true,
+              "configured_failure_rate": true,
+              "email": true,
+              "error_message": true,
+              "existing_item": true,
+              "highlight": true,
+              "item_count": true,
+              "max_attempts": true,
+              "method": true,
+              "order_id": true,
+              "path": true,
+              "product_id": true,
+              "provider": true,
+              "quantity": true,
+              "query": true,
+              "retry_delay_ms": true,
+              "rows": true,
+              "service": true,
+              "status": true,
+              "target_index": true,
+              "threshold_ms": true,
+              "total_cents": true,
+              "total_quantity": true,
+              "ts": true,
+              "user_id": true
+            },
+            "indexByName": {
+              "@timestamp": 0,
+              "level": 1,
+              "event": 2,
+              "route": 3,
+              "status_code": 4,
+              "error_code": 5,
+              "latency_ms": 6,
+              "request_id": 7
+            },
+            "renameByName": {}
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "elasticsearch",
+        "uid": "elasticsearch"
+      },
+      "description": "HTTP errors, checkout failures, failed payment provider results, and slow queries from shop-logs-*.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 31
+      },
+      "id": 9,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "@timestamp"
+          }
+        ]
+      },
+      "targets": [
+        {
+          "bucketAggs": [],
+          "datasource": {
+            "type": "elasticsearch",
+            "uid": "elasticsearch"
+          },
+          "metrics": [
+            {
+              "id": "1",
+              "settings": {
+                "size": 50
+              },
+              "type": "raw_data"
+            }
+          ],
+          "query": "event:(http_error OR checkout_failed OR slow_query) OR (event:payment_provider_result AND status:failed)",
+          "refId": "A",
+          "timeField": "@timestamp"
+        }
+      ],
+      "title": "Actionable Error Events",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "_id": true,
+              "_index": true,
+              "_type": true,
+              "amount_cents": true,
+              "attempt": true,
+              "cart_id": true,
+              "configured_failure_rate": true,
+              "email": true,
+              "existing_item": true,
+              "highlight": true,
+              "item_count": true,
+              "max_attempts": true,
+              "method": true,
+              "order_id": true,
+              "path": true,
+              "product_id": true,
+              "quantity": true,
+              "retry_delay_ms": true,
+              "rows": true,
+              "service": true,
+              "target_index": true,
+              "threshold_ms": true,
+              "total_cents": true,
+              "total_quantity": true,
+              "ts": true,
+              "user_id": true
+            },
+            "indexByName": {
+              "@timestamp": 0,
+              "level": 1,
+              "event": 2,
+              "route": 3,
+              "status": 4,
+              "status_code": 5,
+              "error_code": 6,
+              "error_message": 7,
+              "latency_ms": 8,
+              "query": 9,
+              "provider": 10,
+              "request_id": 11
+            },
+            "renameByName": {}
+          }
+        }
+      ],
+      "type": "table"
     }
   ],
   "refresh": "15s",

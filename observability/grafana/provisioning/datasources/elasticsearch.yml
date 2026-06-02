@@ -1,0 +1,16 @@
+apiVersion: 1
+
+datasources:
+  - name: Elasticsearch
+    uid: elasticsearch
+    type: elasticsearch
+    access: proxy
+    url: http://elasticsearch:9200
+    database: shop-logs-*
+    editable: true
+    jsonData:
+      index: shop-logs-*
+      interval: Daily
+      timeField: "@timestamp"
+      logLevelField: level
+      logMessageField: event

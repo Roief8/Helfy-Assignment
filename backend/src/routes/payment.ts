@@ -7,6 +7,7 @@ import {
   paymentProviderDurationSeconds,
   paymentProviderFailuresTotal,
 } from '../metrics.js';
+import { logStructured } from '../log.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -60,6 +61,17 @@ router.post(
         failed ? 'payment_failed' : 'paid',
         orderId,
       ]);
+    });
+
+    logStructured(failed ? 'warn' : 'info', 'payment_provider_result', {
+      request_id: res.locals['requestId'],
+      user_id: req.user!.id,
+      order_id: orderId,
+      provider,
+      status,
+      latency_ms: latency,
+      amount_cents: totalCents,
+      configured_failure_rate: config.paymentFailureRate,
     });
 
     if (failed) {

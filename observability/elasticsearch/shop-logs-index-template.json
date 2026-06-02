@@ -1,0 +1,69 @@
+{
+  "index_patterns": ["shop-logs-*"],
+  "priority": 500,
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "dynamic": true,
+      "date_detection": false,
+      "dynamic_templates": [
+        {
+          "strings_as_keywords": {
+            "match_mapping_type": "string",
+            "mapping": {
+              "type": "keyword",
+              "ignore_above": 256
+            }
+          }
+        }
+      ],
+      "properties": {
+        "@timestamp": { "type": "date" },
+        "ts": { "type": "date" },
+        "service": { "type": "keyword" },
+        "level": { "type": "keyword" },
+        "event": { "type": "keyword" },
+        "request_id": { "type": "keyword" },
+        "method": { "type": "keyword" },
+        "route": { "type": "keyword" },
+        "path": { "type": "keyword" },
+        "status": { "type": "keyword" },
+        "status_code": { "type": "integer" },
+        "error_code": { "type": "keyword" },
+        "error_message": {
+          "type": "text",
+          "fields": {
+            "keyword": {
+              "type": "keyword",
+              "ignore_above": 512
+            }
+          }
+        },
+        "query": { "type": "keyword" },
+        "provider": { "type": "keyword" },
+        "email": { "type": "keyword" },
+        "user_id": { "type": "long" },
+        "cart_id": { "type": "long" },
+        "order_id": { "type": "long" },
+        "product_id": { "type": "keyword" },
+        "item_count": { "type": "integer" },
+        "total_quantity": { "type": "integer" },
+        "quantity": { "type": "integer" },
+        "total_cents": { "type": "integer" },
+        "amount_cents": { "type": "integer" },
+        "latency_ms": { "type": "float" },
+        "threshold_ms": { "type": "float" },
+        "retry_delay_ms": { "type": "integer" },
+        "attempt": { "type": "integer" },
+        "max_attempts": { "type": "integer" },
+        "configured_failure_rate": { "type": "float" },
+        "rows": { "type": "integer" },
+        "existing_item": { "type": "boolean" },
+        "target_index": { "type": "keyword" }
+      }
+    }
+  }
+}

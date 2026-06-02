@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { pool } from './db.js';
+import { logStructured } from './log.js';
 
 export interface AuthUser {
   id: number;
@@ -38,6 +39,13 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   const header = req.headers.authorization ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) {
+    logStructured('warn', 'auth_failure', {
+      request_id: res.locals['requestId'],
+      method: req.method,
+      path: req.path,
+      status_code: 401,
+      error_code: 'missing_token',
+    });
     res.status(401).json({ error: 'missing_token' });
     return;
   }
@@ -51,6 +59,13 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   );
 
   if (!row) {
+    logStructured('warn', 'auth_failure', {
+      request_id: res.locals['requestId'],
+      method: req.method,
+      path: req.path,
+      status_code: 401,
+      error_code: 'invalid_token',
+    });
     res.status(401).json({ error: 'invalid_token' });
     return;
   }

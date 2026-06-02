@@ -99,7 +99,11 @@ async function waitForConnection(retries = 15, delayMs = 2000): Promise<void> {
       return;
     } catch {
       if (i === retries - 1) throw new Error('MySQL not reachable after retries');
-      console.log(`MySQL not ready, retrying in ${delayMs}ms... (${i + 1}/${retries})`);
+      logStructured('warn', 'mysql_connection_retry', {
+        attempt: i + 1,
+        max_attempts: retries,
+        retry_delay_ms: delayMs,
+      });
       await new Promise((r) => setTimeout(r, delayMs));
     }
   }

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { pool } from '../db.js';
 import { requireAuth } from '../auth.js';
 import { asyncHandler, HttpError } from '../util.js';
+import { logStructured } from '../log.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -73,6 +74,14 @@ router.post(
         [cart.id, product_id, quantity]
       );
     }
+    logStructured('info', 'cart_item_added', {
+      request_id: res.locals['requestId'],
+      user_id: req.user!.id,
+      cart_id: cart.id,
+      product_id,
+      quantity,
+      existing_item: Boolean(existing),
+    });
     res.status(201).json({ ok: true });
   })
 );
@@ -85,6 +94,12 @@ router.delete(
       'DELETE FROM cart_items WHERE cart_id = ? AND product_id = ?',
       [cart.id, req.params['productId']!]
     );
+    logStructured('info', 'cart_item_removed', {
+      request_id: res.locals['requestId'],
+      user_id: req.user!.id,
+      cart_id: cart.id,
+      product_id: req.params['productId']!,
+    });
     res.json({ ok: true });
   })
 );

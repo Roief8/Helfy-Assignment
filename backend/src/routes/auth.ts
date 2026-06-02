@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { pool } from '../db.js';
 import { createSession, deleteSession, requireAuth } from '../auth.js';
 import { asyncHandler, HttpError } from '../util.js';
+import { logStructured } from '../log.js';
 
 const router = Router();
 
@@ -29,6 +30,11 @@ router.post(
 
     const user = { id: userId, email };
     const token = await createSession(user);
+    logStructured('info', 'user_signup', {
+      request_id: res.locals['requestId'],
+      user_id: userId,
+      email,
+    });
     res.status(201).json({ token, user });
   })
 );
@@ -58,6 +64,11 @@ router.post(
 
     const user = { id: (row as { id: number }).id, email: (row as { email: string }).email };
     const token = await createSession(user);
+    logStructured('info', 'user_login', {
+      request_id: res.locals['requestId'],
+      user_id: user.id,
+      email: user.email,
+    });
     res.json({ token, user });
   })
 );
@@ -69,6 +80,10 @@ router.post(
     const header = req.headers.authorization ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     await deleteSession(token);
+    logStructured('info', 'user_logout', {
+      request_id: res.locals['requestId'],
+      user_id: req.user!.id,
+    });
     res.json({ ok: true });
   })
 );

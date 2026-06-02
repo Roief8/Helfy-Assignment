@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import type { PoolConnection } from 'mysql2/promise';
 import { pool, initSchema, withTransaction } from './db.js';
+import { logStructured } from './log.js';
 
 const categories = ['electronics', 'home', 'books', 'apparel', 'toys'] as const;
 const adjectives = ['Compact', 'Premium', 'Eco', 'Rustic', 'Smart', 'Vintage', 'Modern', 'Handmade'];
@@ -30,9 +31,13 @@ function rand<T>(arr: readonly T[]): T {
         );
       }
     });
-    console.log('Seeded 120 products.');
+    logStructured('info', 'seed_products_created', {
+      product_count: 120,
+    });
   } else {
-    console.log(`Products table already has ${productCount} rows, skipping product seed.`);
+    logStructured('info', 'seed_products_skipped', {
+      product_count: productCount,
+    });
   }
 
   const demoEmail = 'demo@shop.local';
@@ -49,9 +54,13 @@ function rand<T>(arr: readonly T[]): T {
     );
     const userId = (result as { insertId: number }).insertId;
     await pool.execute('INSERT INTO carts (user_id) VALUES (?)', [userId]);
-    console.log(`Seeded demo user: ${demoEmail} / demopass`);
+    logStructured('info', 'seed_demo_user_created', {
+      email: demoEmail,
+    });
   } else {
-    console.log('Demo user already exists.');
+    logStructured('info', 'seed_demo_user_skipped', {
+      email: demoEmail,
+    });
   }
 
   await pool.end();

@@ -3,6 +3,7 @@ import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../auth.js';
 import { asyncHandler, HttpError } from '../util.js';
 import { checkoutDurationSeconds, checkoutErrorsTotal, errorCode } from '../metrics.js';
+import { logStructured } from '../log.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -49,6 +50,8 @@ router.post(
         0
       );
       const cartId = (cart as { id: number }).id;
+      const itemCount = (items as CheckoutItem[]).length;
+      const totalQuantity = (items as CheckoutItem[]).reduce((acc, it) => acc + it.quantity, 0);
 
       const orderId = await withTransaction(async (conn) => {
         const [result] = await conn.execute<any>(
@@ -72,11 +75,27 @@ router.post(
       });
 
       endCheckout({ status: 'success', error_code: 'none' });
+      logStructured('info', 'checkout_completed', {
+        request_id: res.locals['requestId'],
+        user_id: req.user!.id,
+        cart_id: cartId,
+        order_id: orderId,
+        item_count: itemCount,
+        total_quantity: totalQuantity,
+        total_cents,
+        status: 'success',
+      });
       res.status(201).json({ order_id: orderId, total_cents, status: 'pending_payment' });
     } catch (err) {
       const code = errorCode(err);
       checkoutErrorsTotal.inc({ error_code: code });
       endCheckout({ status: 'error', error_code: code });
+      logStructured('warn', 'checkout_failed', {
+        request_id: res.locals['requestId'],
+        user_id: req.user!.id,
+        error_code: code,
+        error_message: err instanceof Error ? err.message : String(err),
+      });
       throw err;
     }
   })

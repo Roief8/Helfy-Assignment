@@ -24,6 +24,8 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+      elasticsearch-setup:
+        condition: service_completed_successfully
     environment:
       PORT: 4000
       JWT_SECRET: dev-secret-change-me
@@ -32,6 +34,8 @@ services:
       MYSQL_USER: shop
       MYSQL_PASSWORD: shoppass
       MYSQL_DATABASE: shop
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      ELASTICSEARCH_LOG_INDEX_PREFIX: shop-logs
     ports:
       - "4000:4000"
     networks: [shop]
@@ -54,10 +58,46 @@ services:
       - "9090:9090"
     networks: [shop]
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    container_name: shop-elasticsearch
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+    networks: [shop]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  elasticsearch-setup:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    container_name: shop-elasticsearch-setup
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    volumes:
+      - ./observability/elasticsearch/shop-logs-index-template.json:/tmp/shop-logs-index-template.json:ro
+    command:
+      - bash
+      - -c
+      - "for i in {1..30}; do curl -fsS http://elasticsearch:9200 >/dev/null && break; echo 'waiting for elasticsearch'; sleep 2; done; curl -fsS -X PUT http://elasticsearch:9200/_index_template/shop-logs -H 'Content-Type: application/json' --data-binary @/tmp/shop-logs-index-template.json"
+    networks: [shop]
+
   grafana:
     image: grafana/grafana:11.4.0
     container_name: shop-grafana
-    depends_on: [prometheus]
+    depends_on:
+      prometheus:
+        condition: service_started
+      elasticsearch:
+        condition: service_healthy
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin
@@ -74,6 +114,7 @@ services:
 volumes:
   mysql-data:
   grafana-data:
+  elasticsearch-data:
 
 networks:
   shop:

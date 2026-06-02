@@ -62,3 +62,17 @@ histogram_quantile(0.95, sum(rate(db_query_duration_seconds_bucket{query="produc
 ```
 
 Slow outliers also emit one JSON log line with `event="slow_query"`, `query="product_related"`, `route="/api/products/:id/related"`, `latency_ms`, `threshold_ms`, `product_id`, and `request_id`.
+
+## Grafana Dashboard Mapping
+
+The `Shop User Journey Overview` dashboard must only use metrics from this catalog.
+
+| Panel | Metric or series | Notes |
+|-------|------------------|-------|
+| HTTP p95 Latency by Route | `http_request_duration_seconds_bucket` | Histogram bucket series generated from `http_request_duration_seconds`. |
+| Request Rate by Route and Status | `http_request_duration_seconds_count` | Histogram count series generated from `http_request_duration_seconds`; used with `rate()` to derive request throughput. |
+| Checkout p95 Latency | `checkout_duration_seconds_bucket` | Histogram bucket series generated from `checkout_duration_seconds`. |
+| Checkout Errors by Code | `checkout_errors_total` | Counter listed directly in this catalog. |
+| Payment Provider p95 Latency | `payment_provider_duration_seconds_bucket` | Histogram bucket series generated from `payment_provider_duration_seconds`. |
+| Payment Provider Failures | `payment_provider_failures_total` | Counter listed directly in this catalog. |
+| Related Products DB p95 Latency | `db_query_duration_seconds_bucket` | Histogram bucket series generated from `db_query_duration_seconds`, filtered to `query="product_related"`. |
