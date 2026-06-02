@@ -1,5 +1,6 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
+import { randomUUID } from 'crypto';
 import { config } from './config.js';
 import { initSchema } from './db.js';
 import { HttpError } from './util.js';
@@ -9,13 +10,27 @@ import cartRouter from './routes/cart.js';
 import checkoutRouter from './routes/checkout.js';
 import paymentRouter from './routes/payment.js';
 import ordersRouter from './routes/orders.js';
+import { metricsMiddleware, metricsRegistry } from './metrics.js';
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use((req, res, next) => {
+  const incomingRequestId = req.header('x-request-id')?.trim();
+  const requestId = incomingRequestId || randomUUID();
+  res.locals['requestId'] = requestId;
+  res.setHeader('x-request-id', requestId);
+  next();
+});
+app.use(metricsMiddleware);
 
 app.get('/healthz', (_req, res) => {
   res.json({ ok: true });
+});
+
+app.get('/metrics', async (_req, res) => {
+  res.set('Content-Type', metricsRegistry.contentType);
+  res.end(await metricsRegistry.metrics());
 });
 
 app.use('/api/auth', authRouter);

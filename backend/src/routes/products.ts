@@ -1,8 +1,9 @@
 import { Router } from 'express';
-import { pool } from '../db.js';
+import { executeDbQuery, pool } from '../db.js';
 import { asyncHandler, HttpError } from '../util.js';
 
 const router = Router();
+const RELATED_PRODUCTS_ROUTE = '/api/products/:id/related';
 
 router.get(
   '/',
@@ -53,7 +54,8 @@ router.get(
 router.get(
   '/:id/related',
   asyncHandler(async (req, res) => {
-    const [rows] = await pool.execute<any[]>(
+    const [rows] = await executeDbQuery<any[]>(
+      'product_related',
       `
       SELECT p.id, p.name, p.price_cents, COUNT(*) AS co_purchase_count
       FROM order_items oi1
@@ -64,7 +66,13 @@ router.get(
       ORDER BY co_purchase_count DESC
       LIMIT 5
       `,
-      [req.params['id']!]
+      [req.params['id']!],
+      {
+        method: req.method,
+        route: RELATED_PRODUCTS_ROUTE,
+        product_id: req.params['id']!,
+        request_id: typeof res.locals['requestId'] === 'string' ? res.locals['requestId'] : undefined,
+      }
     );
     res.json({ related: rows });
   })

@@ -3,6 +3,10 @@ import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../auth.js';
 import { asyncHandler, HttpError, sleep } from '../util.js';
 import { config } from '../config.js';
+import {
+  paymentProviderDurationSeconds,
+  paymentProviderFailuresTotal,
+} from '../metrics.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -31,6 +35,8 @@ router.post(
       );
     }
 
+    const provider = 'mock-stripe';
+
     // Simulate calling out to a mock payment provider.
     const latency =
       config.paymentLatencyMsMin +
@@ -39,7 +45,9 @@ router.post(
 
     const failed = Math.random() < config.paymentFailureRate;
     const status = failed ? 'failed' : 'succeeded';
-    const provider = 'mock-stripe';
+    paymentProviderDurationSeconds.observe({ provider, status }, latency / 1000);
+    if (failed) paymentProviderFailuresTotal.inc({ provider });
+
     const orderId = (order as { id: number }).id;
     const totalCents = (order as { total_cents: number }).total_cents;
 

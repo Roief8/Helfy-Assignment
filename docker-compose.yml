@@ -44,8 +44,33 @@ services:
       - "5173:5173"
     networks: [shop]
 
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: shop-prometheus
+    depends_on: [backend]
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    networks: [shop]
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: shop-grafana
+    depends_on: [prometheus]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    networks: [shop]
+
 volumes:
   mysql-data:
+  grafana-data:
 
 networks:
   shop:

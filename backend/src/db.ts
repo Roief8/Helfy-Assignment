@@ -1,6 +1,8 @@
 import mysql from 'mysql2/promise';
-import type { PoolConnection } from 'mysql2/promise';
+import type { ExecuteValues, FieldPacket, PoolConnection, QueryResult } from 'mysql2/promise';
 import { config } from './config.js';
+import { logStructured, type LogFields } from './log.js';
+import { dbQueryDurationSeconds } from './metrics.js';
 
 export const pool = mysql.createPool({
   host: config.mysql.host,
@@ -11,6 +13,68 @@ export const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
 });
+
+export interface DbQueryContext {
+  method?: string;
+  route?: string;
+  request_id?: string;
+  user_id?: number | null;
+  product_id?: string | number;
+}
+
+function elapsedMs(start: bigint): number {
+  return Number(process.hrtime.bigint() - start) / 1e6;
+}
+
+function roundMs(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function rowCount(rows: QueryResult): number | undefined {
+  return Array.isArray(rows) ? rows.length : undefined;
+}
+
+function logSlowQuery(
+  query: string,
+  latencyMs: number,
+  status: 'success' | 'error',
+  context: DbQueryContext,
+  extraFields: LogFields = {}
+): void {
+  if (latencyMs < config.slowQueryThresholdMs) return;
+
+  logStructured('warn', 'slow_query', {
+    query,
+    latency_ms: roundMs(latencyMs),
+    threshold_ms: config.slowQueryThresholdMs,
+    status,
+    ...context,
+    ...extraFields,
+  });
+}
+
+export async function executeDbQuery<T extends QueryResult>(
+  query: string,
+  sql: string,
+  values?: ExecuteValues,
+  context: DbQueryContext = {}
+): Promise<[T, FieldPacket[]]> {
+  const start = process.hrtime.bigint();
+  try {
+    const result = await pool.execute<T>(sql, values);
+    const latencyMs = elapsedMs(start);
+    dbQueryDurationSeconds.observe({ query }, latencyMs / 1000);
+    logSlowQuery(query, latencyMs, 'success', context, { rows: rowCount(result[0]) });
+    return result;
+  } catch (err) {
+    const latencyMs = elapsedMs(start);
+    dbQueryDurationSeconds.observe({ query }, latencyMs / 1000);
+    logSlowQuery(query, latencyMs, 'error', context, {
+      error_message: err instanceof Error ? err.message : String(err),
+    });
+    throw err;
+  }
+}
 
 export async function withTransaction<T>(fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
   const conn = await pool.getConnection();
