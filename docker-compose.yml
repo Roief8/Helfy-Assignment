@@ -111,6 +111,33 @@ services:
       - "3000:3000"
     networks: [shop]
 
+  ai-observer:
+    build: ./ai-observer
+    container_name: shop-ai-observer
+    depends_on:
+      prometheus:
+        condition: service_started
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4.1-mini}
+      PROMETHEUS_URL: http://prometheus:9090
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      BACKEND_URL: http://backend:4000
+      LOG_INDEX_PATTERN: shop-logs-*
+      CATALOG_PATH: /app/catalog/metric-catalog.md
+      GUIDELINES_PATH: /app/catalog/guidelines.md
+    volumes:
+      # Single source of truth: the AI reads the same catalog/guidelines the
+      # dashboards and humans use. Build context is ./ai-observer, so this is a
+      # mount, not a COPY.
+      - ./docs/observability:/app/catalog:ro
+    ports:
+      - "8080:8080"
+    networks: [shop]
+
 volumes:
   mysql-data:
   grafana-data:
