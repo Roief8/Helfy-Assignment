@@ -5,6 +5,7 @@ import {
   Histogram,
   Registry,
 } from 'prom-client';
+import { normalizedRouteLabel } from './util.js';
 
 export const metricsRegistry = new Registry();
 
@@ -67,14 +68,6 @@ export function errorCode(err: unknown): string {
   return 'internal_error';
 }
 
-function routeLabel(req: Request): string {
-  const routePath = req.route?.path;
-  if (typeof routePath === 'string') return `${req.baseUrl}${routePath}`;
-  if (Array.isArray(routePath)) return `${req.baseUrl}${routePath.join('|')}`;
-  if (req.path === '/healthz') return '/healthz';
-  return 'unmatched';
-}
-
 export function metricsMiddleware(req: Request, res: Response, next: NextFunction): void {
   if (req.path === '/metrics') {
     next();
@@ -87,7 +80,7 @@ export function metricsMiddleware(req: Request, res: Response, next: NextFunctio
     httpRequestDurationSeconds.observe(
       {
         method: req.method,
-        route: routeLabel(req),
+        route: normalizedRouteLabel(req),
         status_code: String(res.statusCode),
       },
       durationSeconds

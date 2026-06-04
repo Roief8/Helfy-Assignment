@@ -3,7 +3,7 @@ import cors from 'cors';
 import { randomUUID } from 'crypto';
 import { config } from './config.js';
 import { initSchema } from './db.js';
-import { HttpError } from './util.js';
+import { HttpError, normalizedRouteLabel } from './util.js';
 import authRouter from './routes/auth.js';
 import productsRouter from './routes/products.js';
 import cartRouter from './routes/cart.js';
@@ -21,15 +21,6 @@ function elapsedMs(start: bigint): number {
   return Math.round((Number(process.hrtime.bigint() - start) / 1e6) * 100) / 100;
 }
 
-function requestRouteLabel(req: Request): string {
-  const routePath = req.route?.path;
-  if (typeof routePath === 'string') return `${req.baseUrl}${routePath}`;
-  if (Array.isArray(routePath)) return `${req.baseUrl}${routePath.join('|')}`;
-  if (req.path === '/healthz') return '/healthz';
-  if (req.path === '/metrics') return '/metrics';
-  return 'unmatched';
-}
-
 app.use((req, res, next) => {
   const incomingRequestId = req.header('x-request-id')?.trim();
   const requestId = incomingRequestId || randomUUID();
@@ -45,7 +36,7 @@ app.use((req, res, next) => {
     logStructured('info', 'http_request', {
       request_id: res.locals['requestId'],
       method: req.method,
-      route: requestRouteLabel(req),
+      route: normalizedRouteLabel(req),
       path: req.path,
       status_code: res.statusCode,
       latency_ms: elapsedMs(start),
@@ -81,7 +72,7 @@ app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
     logStructured(err.status >= 500 ? 'error' : 'warn', 'http_error', {
       request_id: res.locals['requestId'],
       method: req.method,
-      route: requestRouteLabel(req),
+      route: normalizedRouteLabel(req),
       path: req.path,
       status_code: err.status,
       error_code: err.code,
@@ -94,7 +85,7 @@ app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
   logStructured('error', 'http_error', {
     request_id: res.locals['requestId'],
     method: req.method,
-    route: requestRouteLabel(req),
+    route: normalizedRouteLabel(req),
     path: req.path,
     status_code: 500,
     error_code: 'internal_error',

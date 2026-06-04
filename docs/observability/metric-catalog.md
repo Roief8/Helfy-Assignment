@@ -148,7 +148,7 @@ The backend also exposes default Node/process metrics with the `shop_` prefix th
 
 ### `auth_failure`
 
-- Required fields: `request_id`, `method`, `path`, `status_code`, `error_code`
+- Required fields: `request_id`, `method`, `route`, `path`, `status_code`, `error_code`
 - Description: Authentication middleware failure before protected route handling.
 - Why it matters: Distinguishes missing or invalid tokens from application route failures.
 - Normal: Low during authenticated scripted traffic.
@@ -156,7 +156,7 @@ The backend also exposes default Node/process metrics with the `shop_` prefix th
 
 ### `user_signup`
 
-- Required fields: `request_id`, `user_id`, `email`
+- Required fields: `request_id`, `method`, `route`, `path`, `user_id`, `email`
 - Description: Successful account creation.
 - Why it matters: Helps correlate new-user flows with later cart or checkout activity.
 - Normal: Low outside manual signup tests.
@@ -164,7 +164,7 @@ The backend also exposes default Node/process metrics with the `shop_` prefix th
 
 ### `user_login`
 
-- Required fields: `request_id`, `user_id`, `email`
+- Required fields: `request_id`, `method`, `route`, `path`, `user_id`, `email`
 - Description: Successful login.
 - Why it matters: Confirms user sessions are being created before protected cart/checkout/payment requests.
 - Normal: Present before authenticated user journeys.
@@ -172,7 +172,7 @@ The backend also exposes default Node/process metrics with the `shop_` prefix th
 
 ### `user_logout`
 
-- Required fields: `request_id`, `user_id`
+- Required fields: `request_id`, `method`, `route`, `path`, `user_id`
 - Description: Successful logout and session deletion.
 - Why it matters: Explains later `invalid_token` auth failures for the same workflow.
 - Normal: Only appears when users explicitly log out.
@@ -180,7 +180,7 @@ The backend also exposes default Node/process metrics with the `shop_` prefix th
 
 ### `cart_item_added`
 
-- Required fields: `request_id`, `user_id`, `cart_id`, `product_id`, `quantity`, `existing_item`
+- Required fields: `request_id`, `method`, `route`, `path`, `user_id`, `cart_id`, `product_id`, `quantity`, `existing_item`
 - Description: Successful add-to-cart mutation.
 - Why it matters: Confirms cart state before checkout.
 - Normal: One or more events before checkout in the happy path.
@@ -188,7 +188,7 @@ The backend also exposes default Node/process metrics with the `shop_` prefix th
 
 ### `cart_item_removed`
 
-- Required fields: `request_id`, `user_id`, `cart_id`, `product_id`
+- Required fields: `request_id`, `method`, `route`, `path`, `user_id`, `cart_id`, `product_id`
 - Description: Successful cart item removal.
 - Why it matters: Explains empty carts or changed checkout totals.
 - Normal: Present only when users remove cart items.
@@ -196,7 +196,7 @@ The backend also exposes default Node/process metrics with the `shop_` prefix th
 
 ### `checkout_completed`
 
-- Required fields: `request_id`, `user_id`, `cart_id`, `order_id`, `item_count`, `total_quantity`, `total_cents`, `status`
+- Required fields: `request_id`, `method`, `route`, `path`, `user_id`, `cart_id`, `order_id`, `item_count`, `total_quantity`, `total_cents`, `status`
 - Description: Successful checkout conversion.
 - Why it matters: Confirms order creation, stock decrement, and cart clearing completed.
 - Normal: `status="success"` after a cart has items and stock is sufficient.
@@ -204,7 +204,7 @@ The backend also exposes default Node/process metrics with the `shop_` prefix th
 
 ### `checkout_failed`
 
-- Required fields: `request_id`, `user_id`, `error_code`, `error_message`
+- Required fields: `request_id`, `method`, `route`, `path`, `user_id`, `error_code`, `error_message`
 - Description: Checkout domain failure before the generic HTTP error log.
 - Why it matters: Gives checkout-specific context for `checkout_errors_total`.
 - Normal: Low or zero during happy-path traffic.
@@ -212,7 +212,7 @@ The backend also exposes default Node/process metrics with the `shop_` prefix th
 
 ### `payment_provider_result`
 
-- Required fields: `request_id`, `user_id`, `order_id`, `provider`, `status`, `latency_ms`, `amount_cents`, `configured_failure_rate`
+- Required fields: `request_id`, `method`, `route`, `path`, `user_id`, `order_id`, `provider`, `status`, `latency_ms`, `amount_cents`, `configured_failure_rate`
 - Description: Mock provider result for a payment attempt.
 - Why it matters: It explains payment latency and provider failure metrics with concrete examples.
 - Normal: `status="succeeded"` most of the time with default `configured_failure_rate=0.08`; `latency_ms` should usually be 120 to 450 with default config.

@@ -192,8 +192,8 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum(rate(checkout_duration_seconds_bucket[5m])) by (le, status))",
-          "legendFormat": "{{status}}",
+          "expr": "histogram_quantile(0.95, sum(rate(checkout_duration_seconds_bucket[5m])) by (le, status, error_code))",
+          "legendFormat": "{{status}} {{error_code}}",
           "range": true,
           "refId": "A"
         }
@@ -307,8 +307,8 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum(rate(payment_provider_duration_seconds_bucket[5m])) by (le, status))",
-          "legendFormat": "{{status}}",
+          "expr": "histogram_quantile(0.95, sum(rate(payment_provider_duration_seconds_bucket[5m])) by (le, provider, status))",
+          "legendFormat": "{{provider}} {{status}}",
           "range": true,
           "refId": "A"
         }
@@ -495,7 +495,7 @@
           "timeField": "@timestamp"
         }
       ],
-      "title": "Recent Backend Log Events",
+      "title": "Latest Structured Logs",
       "transformations": [
         {
           "id": "organize",
@@ -612,7 +612,7 @@
           "timeField": "@timestamp"
         }
       ],
-      "title": "Actionable Error Events",
+      "title": "Recent Errors and Slow Operations",
       "transformations": [
         {
           "id": "organize",

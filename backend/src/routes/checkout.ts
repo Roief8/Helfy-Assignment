@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../auth.js';
-import { asyncHandler, HttpError } from '../util.js';
+import { asyncHandler, HttpError, normalizedRouteLabel } from '../util.js';
 import { checkoutDurationSeconds, checkoutErrorsTotal, errorCode } from '../metrics.js';
 import { logStructured } from '../log.js';
 
@@ -77,6 +77,9 @@ router.post(
       endCheckout({ status: 'success', error_code: 'none' });
       logStructured('info', 'checkout_completed', {
         request_id: res.locals['requestId'],
+        method: req.method,
+        route: normalizedRouteLabel(req),
+        path: req.originalUrl.split('?')[0],
         user_id: req.user!.id,
         cart_id: cartId,
         order_id: orderId,
@@ -92,6 +95,9 @@ router.post(
       endCheckout({ status: 'error', error_code: code });
       logStructured('warn', 'checkout_failed', {
         request_id: res.locals['requestId'],
+        method: req.method,
+        route: normalizedRouteLabel(req),
+        path: req.originalUrl.split('?')[0],
         user_id: req.user!.id,
         error_code: code,
         error_message: err instanceof Error ? err.message : String(err),

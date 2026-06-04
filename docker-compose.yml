@@ -2,6 +2,7 @@ services:
   mysql:
     image: mysql:8.4
     container_name: shop-mysql
+    restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: rootpass
       MYSQL_DATABASE: shop
@@ -21,6 +22,7 @@ services:
   backend:
     build: ./backend
     container_name: shop-backend
+    restart: unless-stopped
     depends_on:
       mysql:
         condition: service_healthy
@@ -36,13 +38,22 @@ services:
       MYSQL_DATABASE: shop
       ELASTICSEARCH_URL: http://elasticsearch:9200
       ELASTICSEARCH_LOG_INDEX_PREFIX: shop-logs
+      PAYMENT_FAILURE_RATE: ${PAYMENT_FAILURE_RATE:-0.08}
     ports:
       - "4000:4000"
     networks: [shop]
+    healthcheck:
+      # node:20-bookworm-slim has no curl/wget, so use node's global fetch.
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
 
   frontend:
     build: ./frontend
     container_name: shop-frontend
+    restart: unless-stopped
     depends_on: [backend]
     ports:
       - "5173:5173"
@@ -51,7 +62,10 @@ services:
   prometheus:
     image: prom/prometheus:v2.55.1
     container_name: shop-prometheus
-    depends_on: [backend]
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
@@ -61,6 +75,7 @@ services:
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
     container_name: shop-elasticsearch
+    restart: unless-stopped
     environment:
       discovery.type: single-node
       xpack.security.enabled: "false"
@@ -71,7 +86,7 @@ services:
       - "9200:9200"
     networks: [shop]
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null || exit 1"]
       interval: 10s
       timeout: 10s
       retries: 12
@@ -87,12 +102,30 @@ services:
     command:
       - bash
       - -c
-      - "for i in {1..30}; do curl -fsS http://elasticsearch:9200 >/dev/null && break; echo 'waiting for elasticsearch'; sleep 2; done; curl -fsS -X PUT http://elasticsearch:9200/_index_template/shop-logs -H 'Content-Type: application/json' --data-binary @/tmp/shop-logs-index-template.json"
+      - |
+        for i in {1..30}; do
+          if curl -fsS http://elasticsearch:9200 >/dev/null 2>&1; then
+            echo 'elasticsearch setup: applying shop-logs index template'
+            curl -fsS -X PUT http://elasticsearch:9200/_index_template/shop-logs -H 'Content-Type: application/json' --data-binary @/tmp/shop-logs-index-template.json
+            echo
+            echo 'elasticsearch setup: complete'
+            exit 0
+          fi
+
+          if [ "$$i" = "1" ]; then
+            echo 'elasticsearch setup: waiting for elasticsearch'
+          fi
+          sleep 2
+        done
+
+        echo 'elasticsearch setup: elasticsearch did not become reachable'
+        exit 1
     networks: [shop]
 
   grafana:
     image: grafana/grafana:11.4.0
     container_name: shop-grafana
+    restart: unless-stopped
     depends_on:
       prometheus:
         condition: service_started
@@ -114,7 +147,10 @@ services:
   ai-observer:
     build: ./ai-observer
     container_name: shop-ai-observer
+    restart: unless-stopped
     depends_on:
+      backend:
+        condition: service_healthy
       prometheus:
         condition: service_started
       elasticsearch:
@@ -122,7 +158,7 @@ services:
     environment:
       PORT: 8080
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4.1-mini}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-google/gemini-3.1-flash-lite}
       PROMETHEUS_URL: http://prometheus:9090
       ELASTICSEARCH_URL: http://elasticsearch:9200
       BACKEND_URL: http://backend:4000

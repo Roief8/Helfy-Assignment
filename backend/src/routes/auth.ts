@@ -2,7 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { pool } from '../db.js';
 import { createSession, deleteSession, requireAuth } from '../auth.js';
-import { asyncHandler, HttpError } from '../util.js';
+import { asyncHandler, HttpError, normalizedRouteLabel } from '../util.js';
 import { logStructured } from '../log.js';
 
 const router = Router();
@@ -32,6 +32,9 @@ router.post(
     const token = await createSession(user);
     logStructured('info', 'user_signup', {
       request_id: res.locals['requestId'],
+      method: req.method,
+      route: normalizedRouteLabel(req),
+      path: req.originalUrl.split('?')[0],
       user_id: userId,
       email,
     });
@@ -66,6 +69,9 @@ router.post(
     const token = await createSession(user);
     logStructured('info', 'user_login', {
       request_id: res.locals['requestId'],
+      method: req.method,
+      route: normalizedRouteLabel(req),
+      path: req.originalUrl.split('?')[0],
       user_id: user.id,
       email: user.email,
     });
@@ -82,6 +88,9 @@ router.post(
     await deleteSession(token);
     logStructured('info', 'user_logout', {
       request_id: res.locals['requestId'],
+      method: req.method,
+      route: normalizedRouteLabel(req),
+      path: req.originalUrl.split('?')[0],
       user_id: req.user!.id,
     });
     res.json({ ok: true });

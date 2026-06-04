@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { pool } from './db.js';
 import { logStructured } from './log.js';
+import { normalizedRouteLabel } from './util.js';
 
 export interface AuthUser {
   id: number;
@@ -42,7 +43,8 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     logStructured('warn', 'auth_failure', {
       request_id: res.locals['requestId'],
       method: req.method,
-      path: req.path,
+      route: normalizedRouteLabel(req),
+      path: req.originalUrl.split('?')[0],
       status_code: 401,
       error_code: 'missing_token',
     });
@@ -62,7 +64,8 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     logStructured('warn', 'auth_failure', {
       request_id: res.locals['requestId'],
       method: req.method,
-      path: req.path,
+      route: normalizedRouteLabel(req),
+      path: req.originalUrl.split('?')[0],
       status_code: 401,
       error_code: 'invalid_token',
     });

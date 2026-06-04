@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
 import { requireAuth } from '../auth.js';
-import { asyncHandler, HttpError } from '../util.js';
+import { asyncHandler, HttpError, normalizedRouteLabel } from '../util.js';
 import { logStructured } from '../log.js';
 
 const router = Router();
@@ -76,6 +76,9 @@ router.post(
     }
     logStructured('info', 'cart_item_added', {
       request_id: res.locals['requestId'],
+      method: req.method,
+      route: normalizedRouteLabel(req),
+      path: req.originalUrl.split('?')[0],
       user_id: req.user!.id,
       cart_id: cart.id,
       product_id,
@@ -96,6 +99,9 @@ router.delete(
     );
     logStructured('info', 'cart_item_removed', {
       request_id: res.locals['requestId'],
+      method: req.method,
+      route: normalizedRouteLabel(req),
+      path: req.originalUrl.split('?')[0],
       user_id: req.user!.id,
       cart_id: cart.id,
       product_id: req.params['productId']!,

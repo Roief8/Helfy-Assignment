@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { pool, withTransaction } from '../db.js';
 import { requireAuth } from '../auth.js';
-import { asyncHandler, HttpError, sleep } from '../util.js';
+import { asyncHandler, HttpError, normalizedRouteLabel, sleep } from '../util.js';
 import { config } from '../config.js';
 import {
   paymentProviderDurationSeconds,
@@ -65,6 +65,9 @@ router.post(
 
     logStructured(failed ? 'warn' : 'info', 'payment_provider_result', {
       request_id: res.locals['requestId'],
+      method: req.method,
+      route: normalizedRouteLabel(req),
+      path: req.originalUrl.split('?')[0],
       user_id: req.user!.id,
       order_id: orderId,
       provider,

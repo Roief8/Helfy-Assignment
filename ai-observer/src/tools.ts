@@ -1,6 +1,6 @@
 import type OpenAI from 'openai';
 import { config } from './config.js';
-import { loadCatalog } from './catalog.js';
+import { loadCatalog, loadGuidelines } from './catalog.js';
 import { queryInstant, queryRange, type PromData } from './prometheus.js';
 import {
   searchLogs,
@@ -28,6 +28,15 @@ export const toolSchemas: ChatTool[] = [
       name: 'get_metric_catalog',
       description:
         'Return the metric catalog: every metric and log field, what normal looks like, and what a change implies. Call this first when you are unsure what a metric means or what is normal.',
+      parameters: { type: 'object', properties: {}, additionalProperties: false },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_guidelines',
+      description:
+        'Return the observability guidelines: conventions, procedures, PromQL patterns, dashboard rules, and the investigation loop.',
       parameters: { type: 'object', properties: {}, additionalProperties: false },
     },
   },
@@ -72,14 +81,14 @@ export const toolSchemas: ChatTool[] = [
     function: {
       name: 'search_logs',
       description:
-        'Search structured backend logs (newest first). Filters are ANDed. Note: the reliable locator on error events (event="http_error") is error_code or path; the route field is only trustworthy on event="http_request". Route labels on request events keep their trailing slash, e.g. "/api/payment/".',
+        'Search structured backend logs (newest first). Filters are ANDed. Use route for normalized route labels, path for concrete request paths, and error_code for stable failure grouping.',
       parameters: {
         type: 'object',
         properties: {
           event: { type: 'string', description: 'http_request | http_error | slow_query' },
           error_code: { type: 'string', description: 'e.g. payment_declined, insufficient_stock' },
-          route: { type: 'string', description: 'Normalized route label, e.g. "/api/payment/".' },
-          path: { type: 'string', description: 'Raw request path, e.g. "/api/payment". Best locator on error events.' },
+          route: { type: 'string', description: 'Normalized route label, e.g. "/api/payment".' },
+          path: { type: 'string', description: 'Raw request path, e.g. "/api/payment".' },
           request_id: { type: 'string', description: 'Trace one request across log lines.' },
           level: { type: 'string', description: 'info | warn | error' },
           status_code: { type: 'integer', description: 'HTTP status code.' },
@@ -201,6 +210,9 @@ export async function executeTool(
     switch (name) {
       case 'get_metric_catalog':
         return { ok: true, data: { catalog: await loadCatalog() } };
+
+      case 'get_guidelines':
+        return { ok: true, data: { guidelines: await loadGuidelines() } };
 
       case 'query_prometheus': {
         const promql = str(args['promql']);

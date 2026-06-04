@@ -3,7 +3,7 @@ import { config } from './config.js';
 import { chat } from './openrouter.js';
 import { toolSchemas, executeTool } from './tools.js';
 import { buildSystemPrompt } from './prompt.js';
-import { loadGuidelines } from './catalog.js';
+import { loadCatalog, loadGuidelines } from './catalog.js';
 
 // The dynamic, multi-round LLM investigation loop. The model decides which
 // tools to call; this code executes them against the real backends and feeds
@@ -41,10 +41,11 @@ function parseArgs(raw: string | undefined): Record<string, unknown> {
 
 export async function runAgent(question: string): Promise<AgentResult> {
   const guidelines = await loadGuidelines().catch(() => '');
+  const catalog = await loadCatalog().catch(() => '');
   const now = new Date().toISOString();
 
   const messages: Msg[] = [
-    { role: 'system', content: buildSystemPrompt(guidelines, now) },
+    { role: 'system', content: buildSystemPrompt(guidelines, catalog, now) },
     { role: 'user', content: question },
   ];
 
